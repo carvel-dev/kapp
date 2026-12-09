@@ -144,7 +144,7 @@ func (o *DeleteOptions) Run() error {
 		return nil
 	}
 
-	err = o.ui.AskForConfirmation()
+	err = cmdcore.AskForConfirmation(o.ui)
 	if err != nil {
 		return err
 	}
