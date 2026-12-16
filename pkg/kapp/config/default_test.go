@@ -4,6 +4,7 @@
 package config_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -304,4 +305,82 @@ spec:
 		}
 		require.Equal(t, testCase.expectedDiff, diff.String())
 	}
+
+	t.Run("versioned references in pod templates", func(t *testing.T) {
+		configMap := ctlres.MustNewResourceFromBytes([]byte(`
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: settings
+  annotations:
+    kapp.k14s.io/versioned: ""
+`))
+		secret := ctlres.MustNewResourceFromBytes([]byte(`
+apiVersion: v1
+kind: Secret
+metadata:
+  name: credentials
+  annotations:
+    kapp.k14s.io/versioned: ""
+`))
+		const workload = `
+apiVersion: %s
+kind: %s
+metadata:
+  name: test
+spec:
+  template:
+    spec:
+      containers:
+      - name: test
+        image: example.invalid/test
+        env:
+        - name: SETTING
+          valueFrom:
+            configMapKeyRef:
+              name: %[3]s
+              key: setting
+        envFrom:
+        - secretRef:
+            name: %[4]s
+        - secretRef:
+            name: unmanaged-secret
+      volumes:
+      - name: settings
+        configMap:
+          name: %[3]s
+      - name: credentials
+        secret:
+          secretName: %[4]s
+`
+		for _, testCase := range []struct {
+			apiVersion, kind          string
+			configMapName, secretName string
+		}{
+			{"serving.knative.dev/v1", "Service", "settings-ver-1", "credentials-ver-1"},
+			{"apps/v1", "Deployment", "settings-ver-1", "credentials-ver-1"},
+			{"example.invalid/v1", "Service", "settings", "credentials"},
+		} {
+			t.Run(testCase.apiVersion+"/"+testCase.kind, func(t *testing.T) {
+				resource := ctlres.MustNewResourceFromBytes([]byte(fmt.Sprintf(
+					workload, testCase.apiVersion, testCase.kind, "settings", "credentials")))
+				resources := []ctlres.Resource{configMap.DeepCopy(), secret.DeepCopy(), resource}
+				changes, err := ctldiff.NewChangeSetWithVersionedRs(
+					nil, resources, defaultConfig.TemplateRules(), ctldiff.ChangeSetOpts{}, changeFactory).Calculate()
+				require.NoError(t, err)
+
+				rendered := map[string]ctlres.Resource{}
+				for _, change := range changes {
+					resource := change.NewResource()
+					rendered[resource.Kind()] = resource
+				}
+				require.Len(t, rendered, 3)
+				require.Equal(t, "settings-ver-1", rendered["ConfigMap"].Name())
+				require.Equal(t, "credentials-ver-1", rendered["Secret"].Name())
+				expected := ctlres.MustNewResourceFromBytes([]byte(fmt.Sprintf(
+					workload, testCase.apiVersion, testCase.kind, testCase.configMapName, testCase.secretName)))
+				require.Equal(t, expected.UnstructuredObject()["spec"], rendered[testCase.kind].UnstructuredObject()["spec"])
+			})
+		}
+	})
 }
