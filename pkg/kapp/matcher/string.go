@@ -22,6 +22,10 @@ func NewStringMatcher(expected string) StringMatcher {
 }
 
 func (f StringMatcher) Matches(actual string) bool {
+	if len(f.expected) == 0 {
+		return actual == f.expected
+	}
+
 	firstChar := f.expected[0]
 	lastChar := f.expected[len(f.expected)-1]
 
@@ -30,6 +34,9 @@ func (f StringMatcher) Matches(actual string) bool {
 
 	switch {
 	case prefixGlob && suffixGlob:
+		if len(f.expected) == 1 {
+			return true
+		}
 		return regexp.MustCompile(regexp.QuoteMeta(f.expected[1 : len(f.expected)-1])).MatchString(actual)
 
 	case prefixGlob:
