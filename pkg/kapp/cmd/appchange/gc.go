@@ -46,7 +46,7 @@ func (o *GCOptions) Run() error {
 	reviewFunc := func(changesToDelete []ctlapp.Change) error {
 		AppChangesTable{"App changes to delete", changesToDelete, TimeFlags{}}.Print(o.ui)
 
-		err = o.ui.AskForConfirmation()
+		err = cmdcore.AskForConfirmation(o.ui)
 		if err != nil {
 			return err
 		}

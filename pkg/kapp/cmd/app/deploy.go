@@ -217,7 +217,7 @@ func (o *DeployOptions) Run() error {
 		}
 	}
 
-	err = o.ui.AskForConfirmation()
+	err = cmdcore.AskForConfirmation(o.ui)
 	if err != nil {
 		return err
 	}
