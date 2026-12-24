@@ -270,3 +270,41 @@ metadata:
 
 	require.ErrorContains(t, err, "Unexpected non-map found")
 }
+
+func TestModFieldCopyIndexMissingInSource(t *testing.T) {
+	// New resource has two secrets, existing resource has only one, and the
+	// rebase rule targets [secrets, {index: 1}, name] with sources [existing, new].
+	res := ctlres.MustNewResourceFromBytes([]byte(`
+secrets:
+- name: a
+- name: b`))
+
+	ress := map[ctlres.FieldCopyModSource]ctlres.Resource{
+		ctlres.FieldCopyModSourceNew: ctlres.MustNewResourceFromBytes([]byte(`
+secrets:
+- name: a
+- name: b`)),
+		ctlres.FieldCopyModSourceExisting: ctlres.MustNewResourceFromBytes([]byte(`
+secrets:
+- name: a`)),
+	}
+
+	err := ctlres.FieldCopyMod{
+		ResourceMatcher: ctlres.AllMatcher{},
+		Path: ctlres.Path{
+			ctlres.NewPathPartFromString("secrets"),
+			ctlres.NewPathPartFromIndex(1),
+			ctlres.NewPathPartFromString("name"),
+		},
+		Sources: []ctlres.FieldCopyModSource{ctlres.FieldCopyModSourceExisting, ctlres.FieldCopyModSourceNew},
+	}.ApplyFromMultiple(res, ress)
+	require.NoError(t, err)
+
+	resultBs, err := res.AsYAMLBytes()
+	require.NoError(t, err)
+
+	expectEqualsStripped(t, "index missing in source", string(resultBs), `
+secrets:
+- name: a
+- name: b`)
+}

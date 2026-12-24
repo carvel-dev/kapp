@@ -147,7 +147,7 @@ func (t FieldCopyMod) apply(obj interface{}, srcObj interface{}, path Path, full
 					return false, fmt.Errorf("Unexpected non-array found: %T", srcObj)
 				}
 
-				if *part.ArrayIndex.Index < len(typedObj) {
+				if *part.ArrayIndex.Index < len(typedObj) && *part.ArrayIndex.Index < len(srcTypedObj) {
 					obj = typedObj[*part.ArrayIndex.Index]
 					srcObj = srcTypedObj[*part.ArrayIndex.Index]
 					return t.apply(obj, srcObj, path[i+1:], fullPath, srcs)
