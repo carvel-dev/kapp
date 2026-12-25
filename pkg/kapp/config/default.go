@@ -376,17 +376,19 @@ templateRules:
   affectedResources:
     objectReferences:
     - path: [spec, template, spec, containers, {allIndexes: true}, env, {allIndexes: true}, valueFrom, configMapKeyRef]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: &versionedPodTemplateMatchers
+      - anyMatcher: {matchers: *withPodTemplate}
+      - apiVersionKindMatcher: {apiVersion: serving.knative.dev/v1, kind: Service}
     - path: [spec, template, spec, containers, {allIndexes: true}, envFrom, {allIndexes: true}, configMapRef]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: *versionedPodTemplateMatchers
     - path: [spec, template, spec, initContainers, {allIndexes: true}, env, {allIndexes: true}, valueFrom, configMapKeyRef]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: *versionedPodTemplateMatchers
     - path: [spec, template, spec, initContainers, {allIndexes: true}, envFrom, {allIndexes: true}, configMapRef]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: *versionedPodTemplateMatchers
     - path: [spec, template, spec, volumes, {allIndexes: true}, projected, sources, {allIndexes: true}, configMap]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: *versionedPodTemplateMatchers
     - path: [spec, template, spec, volumes, {allIndexes: true}, configMap]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: *versionedPodTemplateMatchers
 
     - path: [spec, jobTemplate, spec, template, spec, containers, {allIndexes: true}, env, {allIndexes: true}, valueFrom, configMapKeyRef]
       resourceMatchers: *cronJob
@@ -426,20 +428,20 @@ templateRules:
   affectedResources:
     objectReferences:
     - path: [spec, template, spec, containers, {allIndexes: true}, env, {allIndexes: true}, valueFrom, secretKeyRef]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: *versionedPodTemplateMatchers
     - path: [spec, template, spec, containers, {allIndexes: true}, envFrom, {allIndexes: true}, secretRef]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: *versionedPodTemplateMatchers
     - path: [spec, template, spec, initContainers, {allIndexes: true}, env, {allIndexes: true}, valueFrom, secretKeyRef]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: *versionedPodTemplateMatchers
     - path: [spec, template, spec, initContainers, {allIndexes: true}, envFrom, {allIndexes: true}, secretRef]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: *versionedPodTemplateMatchers
     - path: [spec, template, spec, imagePullSecrets, {allIndexes: true}]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: *versionedPodTemplateMatchers
     - path: [spec, template, spec, volumes, {allIndexes: true}, secret]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: *versionedPodTemplateMatchers
       nameKey: secretName
     - path: [spec, template, spec, volumes, {allIndexes: true}, projected, sources, {allIndexes: true}, secret]
-      resourceMatchers: *withPodTemplate
+      resourceMatchers: *versionedPodTemplateMatchers
 
     - path: [spec, jobTemplate, spec, template, spec, containers, {allIndexes: true}, env, {allIndexes: true}, valueFrom, secretKeyRef]
       resourceMatchers: *cronJob
