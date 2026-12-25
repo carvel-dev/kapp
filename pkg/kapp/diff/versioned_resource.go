@@ -70,7 +70,9 @@ func (d VersionedResource) UpdateAffected(rs []ctlres.Resource) error {
 		}
 	}
 
-	return nil
+	// Explicit references are not tied to template rules,
+	// so update them even if no rule matches this resource
+	return d.updateExplicitRefs(rs)
 }
 
 func (d VersionedResource) updateAffected(rule ctlconf.TemplateRule, rs []ctlres.Resource) error {
@@ -91,6 +93,10 @@ func (d VersionedResource) updateAffected(rule ctlconf.TemplateRule, rs []ctlres
 		}
 	}
 
+	return nil
+}
+
+func (d VersionedResource) updateExplicitRefs(rs []ctlres.Resource) error {
 	for _, res := range rs {
 		for k, v := range res.Annotations() {
 			if k == explicitReferenceKey || strings.HasPrefix(k, explicitReferenceKeyPrefix) {
