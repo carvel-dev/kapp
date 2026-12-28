@@ -94,6 +94,8 @@ func (s CustomWaitingResource) IsDoneApplying() DoneApplyState {
 	for _, condMatcher := range s.waitRule.ConditionMatchers {
 		// Check whether timeout has occured
 		var isTimeOutConditionPresent bool
+		// Each condition has its own timer, so that an absent condition does not reset the timer of another one
+		timeoutKey := fmt.Sprintf("%s: %s=%s", s.resource.Description(), condMatcher.Type, condMatcher.Status)
 
 		for _, cond := range obj.Status.Conditions {
 			if cond.Type == condMatcher.Type && cond.Status == condMatcher.Status {
@@ -104,7 +106,7 @@ func (s CustomWaitingResource) IsDoneApplying() DoneApplyState {
 
 				if condMatcher.Timeout != "" {
 					isTimeOutConditionPresent = true
-					if s.hasTimeoutOccurred(condMatcher.Timeout, s.resource.Description()) {
+					if s.hasTimeoutOccurred(condMatcher.Timeout, timeoutKey) {
 						return DoneApplyState{Done: true, Successful: false, Message: fmt.Sprintf(
 							"Continuously failed for %s with %s: %s, message: %s",
 							condMatcher.Timeout, cond.Type, cond.Reason, cond.Message)}
@@ -125,7 +127,7 @@ func (s CustomWaitingResource) IsDoneApplying() DoneApplyState {
 		// Reset the timer in case timeout condition flipped from being present to not present in the Cluster resource status.
 		// Reset should only happen if condMatcher has timeout. Otherwise, it is possible that condMatcher which dont have timeout will try to reset the map.
 		if condMatcher.Timeout != "" && !isTimeOutConditionPresent {
-			timeoutMap.Delete(s.resource.Description())
+			timeoutMap.Delete(timeoutKey)
 			continue
 		}
 	}
