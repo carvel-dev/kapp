@@ -40,8 +40,8 @@ func (f ResourceFilter) Apply(resources []Resource) []Resource {
 }
 
 func (f ResourceFilter) Matches(resource Resource) bool {
-	if f.BoolFilter != nil {
-		return f.BoolFilter.Matches(resource)
+	if f.BoolFilter != nil && !f.BoolFilter.Matches(resource) {
+		return false
 	}
 
 	if f.CreatedAtBeforeTime != nil {
