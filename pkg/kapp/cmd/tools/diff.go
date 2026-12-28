@@ -114,8 +114,10 @@ func (v DiffChangeView) ApplyOp() ctlcap.ClusterChangeApplyOp {
 		return ctlcap.ClusterChangeApplyOpDelete
 	case ctldiff.ChangeOpUpdate:
 		return ctlcap.ClusterChangeApplyOpUpdate
-	case ctldiff.ChangeOpKeep:
+	case ctldiff.ChangeOpKeep, ctldiff.ChangeOpNoop:
 		return ctlcap.ClusterChangeApplyOpNoop
+	case ctldiff.ChangeOpExists:
+		return ctlcap.ClusterChangeApplyOpExists
 	default:
 		panic("Unknown change apply op")
 	}
