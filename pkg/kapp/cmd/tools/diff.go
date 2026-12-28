@@ -60,9 +60,14 @@ func (o *DiffOptions) Run() error {
 		return err
 	}
 
+	diffFilter, err := o.DiffFlags.DiffFilter()
+	if err != nil {
+		return err
+	}
+
 	var changeViews []ctlcap.ChangeView
 
-	for _, change := range changes {
+	for _, change := range diffFilter.Apply(changes) {
 		changeViews = append(changeViews, DiffChangeView{change})
 	}
 
