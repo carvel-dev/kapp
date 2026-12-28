@@ -54,11 +54,11 @@ func (f ChangeSetFilterRoot) Apply(changes []Change) []Change {
 
 func (ops OpsFilter) Matches(change Change) bool {
 	for _, op := range ops {
-		if op != change.Op() {
-			return false
+		if op == change.Op() {
+			return true
 		}
 	}
-	return true
+	return false
 }
 
 func (f ChangeSetFilterRoot) Matches(change Change) bool {
@@ -84,25 +84,16 @@ func (f ChangeSetFilterRoot) Matches(change Change) bool {
 		return !f.Not.Matches(change)
 	}
 
-	if f.NewResource != nil && change.NewResource() != nil {
-		return f.NewResource.Matches(change.NewResource())
-	}
-
-	if f.ExistingResource != nil && change.ExistingResource() != nil {
-		return f.ExistingResource.Matches(change.ExistingResource())
-	}
-
-	// case when user is trying to filter on existing resource but existing resource not exists
-	if f.ExistingResource != nil && change.ExistingResource() == nil {
+	// Changes without a new or existing resource do not match a filter on it
+	if f.NewResource != nil && (change.NewResource() == nil || !f.NewResource.Matches(change.NewResource())) {
 		return false
 	}
 
-	// case when user is trying to filter on new resource but new resource not exists
-	if f.NewResource != nil && change.NewResource() == nil {
+	if f.ExistingResource != nil && (change.ExistingResource() == nil || !f.ExistingResource.Matches(change.ExistingResource())) {
 		return false
 	}
 
-	if len(f.Ops) > 0 && change.Op() != "" {
+	if len(f.Ops) > 0 {
 		return f.Ops.Matches(change)
 	}
 	return true
