@@ -140,6 +140,66 @@ status:
 	require.Equal(t, expectedState, state)
 }
 
+func TestAppsV1DaemonSetUpdateOnDelete(t *testing.T) {
+	// The template changed, but with OnDelete none of the running pods are replaced.
+	currentData := `
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluentd
+  generation: 2
+spec:
+  updateStrategy:
+    type: OnDelete
+status:
+  desiredNumberScheduled: 3
+  numberUnavailable: 1
+  observedGeneration: 1
+  updatedNumberScheduled: 0
+`
+
+	state := buildDaemonSet(currentData, t).IsDoneApplying()
+	expectedState := ctlresm.DoneApplyState{
+		Done:       false,
+		Successful: false,
+		Message:    "Waiting for generation 2 to be observed",
+	}
+	require.Equal(t, expectedState, state)
+
+	// Unavailable pods are still waited for.
+	currentData = strings.Replace(currentData, "observedGeneration: 1", "observedGeneration: 2", -1)
+
+	state = buildDaemonSet(currentData, t).IsDoneApplying()
+	expectedState = ctlresm.DoneApplyState{
+		Done:       false,
+		Successful: false,
+		Message:    "Waiting for 1 unavailable pods",
+	}
+	require.Equal(t, expectedState, state)
+
+	// All pods are available, and still run the previous template.
+	currentData = strings.Replace(currentData, "numberUnavailable: 1", "numberUnavailable: 0", -1)
+
+	state = buildDaemonSet(currentData, t).IsDoneApplying()
+	expectedState = ctlresm.DoneApplyState{
+		Done:       true,
+		Successful: true,
+		Message:    "",
+	}
+	require.Equal(t, expectedState, state)
+
+	// The same status with RollingUpdate is a rollout that has not finished.
+	currentData = strings.Replace(currentData, "type: OnDelete", "type: RollingUpdate", -1)
+
+	state = buildDaemonSet(currentData, t).IsDoneApplying()
+	expectedState = ctlresm.DoneApplyState{
+		Done:       false,
+		Successful: false,
+		Message:    "Waiting for 3 updated pods to be scheduled",
+	}
+	require.Equal(t, expectedState, state)
+}
+
 func buildDaemonSet(resourcesBs string, t *testing.T) *ctlresm.AppsV1DaemonSet {
 	newResources, err := ctlres.NewFileResource(ctlres.NewBytesSource([]byte(resourcesBs))).Resources()
 	require.NoErrorf(t, err, "Expected resources to parse")

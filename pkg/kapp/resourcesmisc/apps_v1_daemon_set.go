@@ -39,9 +39,11 @@ func (s AppsV1DaemonSet) IsDoneApplying() DoneApplyState {
 	}
 
 	// ensure updated pods are actually scheduled before checking number unavailable to avoid
-	// race condition between pod scheduler and kapp state check
+	// race condition between pod scheduler and kapp state check.
+	// With OnDelete, pods are only updated once something else deletes them, so there is no rollout to wait for.
+	onDelete := dset.Spec.UpdateStrategy.Type == appsv1.OnDeleteDaemonSetStrategyType
 	notReady := dset.Status.DesiredNumberScheduled - dset.Status.UpdatedNumberScheduled
-	if notReady > 0 {
+	if notReady > 0 && !onDelete {
 		return DoneApplyState{Done: false, Message: fmt.Sprintf(
 			"Waiting for %d updated pods to be scheduled", notReady)}
 	}
